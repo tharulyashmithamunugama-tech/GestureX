@@ -35,6 +35,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
+    implementation("com.google.mediapipe:tasks-vision:0.10.14")
+
     val cameraXVersion = "1.4.1"
     implementation("androidx.camera:camera-core:$cameraXVersion")
     implementation("androidx.camera:camera-camera2:$cameraXVersion")
@@ -42,4 +44,34 @@ dependencies {
     implementation("androidx.camera:camera-view:$cameraXVersion")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+}
+
+
+import java.net.URL
+import java.security.MessageDigest
+
+val handLandmarkerModel = layout.projectDirectory.file("src/main/assets/hand_landmarker.task")
+val downloadHandLandmarkerModel by tasks.registering {
+    outputs.file(handLandmarkerModel)
+    doLast {
+        val modelFile = handLandmarkerModel.asFile
+        if (!modelFile.exists() || MessageDigest.getInstance("SHA-256")
+                .digest(modelFile.readBytes()).joinToString("") { "%02x".format(it) } !=
+                "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1") {
+            modelFile.parentFile.mkdirs()
+            val temporaryFile = File(modelFile.parentFile, "hand_landmarker.task.download")
+            URL("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task")
+                .openStream().use { input -> temporaryFile.outputStream().use { output -> input.copyTo(output) } }
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(temporaryFile.readBytes()).joinToString("") { "%02x".format(it) }
+            check(digest == "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1") {
+                "Downloaded hand model failed SHA-256 verification"
+            }
+            check(temporaryFile.renameTo(modelFile)) { "Could not move verified hand model into assets" }
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(downloadHandLandmarkerModel)
 }
