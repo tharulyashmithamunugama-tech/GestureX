@@ -150,9 +150,9 @@ private fun GestureXApp() {
                         title = { Text("Why GestureX needs Accessibility") },
                         text = {
                             Text(
-                                "If you choose to enable the GestureX Accessibility service, it can perform screen gestures such as taps, drags, scrolling, Home and Back when you make the corresponding hand gesture. " +
-                                    "The service does not retrieve screen text or window content. GestureX does not send camera frames or accessibility content to a server. " +
-                                    "You can decline, leave the service disabled, or turn it off later in Android Settings. Camera hand tracking is processed on this device."
+                                "GestureX uses Android Accessibility only to perform the screen actions you explicitly trigger with hand gestures, including taps, drag-like movements, scrolling, Home and Back. " +
+                                    "It does not retrieve screen text or window content, change security settings, or act on its own. Some protected screens and apps may block gesture control. " +
+                                    "Camera frames and hand landmarks are processed on this device and are not uploaded by GestureX. You can decline or disable this service at any time in Android Settings."
                             )
                         },
                         confirmButton = {
@@ -204,7 +204,7 @@ private fun GestureXApp() {
                     }
                 }
                 Text(
-                    "Camera runs only while GestureX is open. Frames stay on-device. Gesture actions start paused.",
+                    "Camera preview runs while this screen is open. When you explicitly start finger tracking, the camera may continue in the background through a visible ongoing notification until you stop tracking. Frames stay on-device. Gesture actions start paused.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 TextButton(onClick = {
