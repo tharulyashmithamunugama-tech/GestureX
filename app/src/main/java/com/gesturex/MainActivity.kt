@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -22,11 +23,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,10 +61,12 @@ private fun GestureXApp() {
             ) == PackageManager.PERMISSION_GRANTED
         )
     }
+    val detectedGesture = remember { mutableStateOf("Waiting for camera") }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasCameraPermission.value = granted
+        detectedGesture.value = if (granted) "Starting hand detection…" else "Camera permission denied"
     }
 
     MaterialTheme(colorScheme = darkColorScheme()) {
@@ -68,19 +75,19 @@ private fun GestureXApp() {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text("GestureX", style = MaterialTheme.typography.displayMedium)
-                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "Hand-gesture control, processed on your device.",
+                    "On-device hand gesture recognition",
                     style = MaterialTheme.typography.bodyLarge
                 )
-                Spacer(modifier = Modifier.height(24.dp))
 
                 if (hasCameraPermission.value) {
                     CameraPreview(
+                        onGestureDetected = { detectedGesture.value = it },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -109,24 +116,48 @@ private fun GestureXApp() {
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("DETECTED GESTURE", style = MaterialTheme.typography.labelMedium)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            detectedGesture.value,
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                    }
+                }
                 Text(
-                    if (hasCameraPermission.value) {
-                        "Camera preview ready • Hand tracking is next"
-                    } else {
-                        "Camera permission has not been granted"
-                    },
+                    "Camera processing stays on this device.",
                     style = MaterialTheme.typography.bodySmall
                 )
-                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
 }
 
 @Composable
-private fun CameraPreview(modifier: Modifier = Modifier) {
+private fun CameraPreview(
+    onGestureDetected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val analyzer = remember(context) {
+        runCatching { HandLandmarkerAnalyzer(context, onGestureDetected) }.getOrNull()
+    }
+
+    DisposableEffect(analyzer, analysisExecutor) {
+        onDispose {
+            analyzer?.close()
+            analysisExecutor.shutdown()
+        }
+    }
 
     AndroidView(
         modifier = modifier.clip(RoundedCornerShape(20.dp)),
@@ -140,15 +171,24 @@ private fun CameraPreview(modifier: Modifier = Modifier) {
                 val preview = Preview.Builder().build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
+                val imageAnalysis = ImageAnalysis.Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
+                if (analyzer != null) {
+                    imageAnalysis.setAnalyzer(analysisExecutor, analyzer)
+                } else {
+                    onGestureDetected("Hand model could not be loaded")
+                }
                 try {
                     cameraProvider.unbindAll()
                     cameraProvider.bindToLifecycle(
                         lifecycleOwner,
                         CameraSelector.DEFAULT_FRONT_CAMERA,
-                        preview
+                        preview,
+                        imageAnalysis
                     )
                 } catch (_: Exception) {
-                    // Camera may be unavailable on a device or emulator.
+                    onGestureDetected("Camera unavailable")
                 }
             }, ContextCompat.getMainExecutor(viewContext))
             previewView
