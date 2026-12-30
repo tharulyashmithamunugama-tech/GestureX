@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">GestureX</string>
-    <string name="accessibility_service_description">Allows GestureX to perform scrolling and basic navigation only when you explicitly enable this service.</string>
+    <string name="accessibility_service_description">GestureX uses this optional service to perform hand-gesture-triggered taps, drags, scrolling, Home and Back actions. It does not retrieve screen text or window content.</string>
 </resources>

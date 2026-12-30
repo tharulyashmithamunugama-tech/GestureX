@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, "work/**" ]
+    branches: [ main, "feature/**", "work/**" ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -27,15 +27,20 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.11.1"
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Upload debug APK
+      - name: Generate SHA-256 checksum
+        run: sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/SHA256SUMS.txt
+
+      - name: Upload debug APK and checksum
         uses: actions/upload-artifact@v4
         with:
           name: GestureX-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

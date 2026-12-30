@@ -28,12 +28,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -43,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -59,12 +62,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun GestureXApp() {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val hasCameraPermission = remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
     val detectedGesture = remember { mutableStateOf("Waiting for camera") }
     val actionStatus = remember { mutableStateOf("Gesture actions are paused") }
     val actionsEnabled = remember { mutableStateOf(false) }
+    val showAccessibilityDisclosure = remember { mutableStateOf(false) }
     val gate = remember(context) {
         GestureActionGate(onAction = { gesture ->
             actionStatus.value = "$gesture → ${PhoneActionExecutor.execute(context, gesture)}"
@@ -135,9 +140,33 @@ private fun GestureXApp() {
                     }) {
                         Text(if (actionsEnabled.value) "Pause actions" else "Enable actions")
                     }
-                    Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
+                    Button(onClick = { showAccessibilityDisclosure.value = true }) {
                         Text("Accessibility setup")
                     }
+                }
+                if (showAccessibilityDisclosure.value) {
+                    AlertDialog(
+                        onDismissRequest = { showAccessibilityDisclosure.value = false },
+                        title = { Text("Why GestureX needs Accessibility") },
+                        text = {
+                            Text(
+                                "GestureX uses Android Accessibility only to perform the screen actions you explicitly trigger with hand gestures, including taps, drag-like movements, scrolling, Home and Back. " +
+                                    "It does not retrieve screen text or window content, change security settings, or act on its own. Some protected screens and apps may block gesture control. " +
+                                    "Camera frames and hand landmarks are processed on this device and are not uploaded by GestureX. You can decline or disable this service at any time in Android Settings."
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showAccessibilityDisclosure.value = false
+                                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            }) { Text("Continue to Android settings") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showAccessibilityDisclosure.value = false }) {
+                                Text("Not now")
+                            }
+                        }
+                    )
                 }
                 Text(
                     if (GestureAccessibilityService.isConnected()) "Accessibility connected: scrolling and navigation available"
@@ -152,6 +181,14 @@ private fun GestureXApp() {
                         actionStatus.value = if (GestureAccessibilityService.goBack()) "Back requested" else "Enable Accessibility first"
                     }) { Text("Back") }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        if (!hasCameraPermission.value) permissionLauncher.launch(Manifest.permission.CAMERA)
+                        else ContextCompat.startForegroundService(context, Intent(context, HandTrackingService::class.java).setAction(HandTrackingService.ACTION_START))
+                    }) { Text("Start finger pointer") }
+                    Button(onClick = { context.startService(Intent(context, HandTrackingService::class.java).setAction(HandTrackingService.ACTION_STOP)) }) { Text("Stop pointer") }
+                }
+                Text("Enable GestureX in Accessibility settings for the floating pointer and touch simulation. Pinch thumb + index to tap; pinch and move for drag-like control.", style = MaterialTheme.typography.bodySmall)
                 Text("App shortcuts", style = MaterialTheme.typography.titleMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -167,9 +204,14 @@ private fun GestureXApp() {
                     }
                 }
                 Text(
-                    "Camera runs only while GestureX is open. Frames stay on-device. Gesture actions start paused.",
+                    "Camera preview runs while this screen is open. When you explicitly start finger tracking, the camera may continue in the background through a visible ongoing notification until you stop tracking. Frames stay on-device. Gesture actions start paused.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                TextButton(onClick = {
+                    uriHandler.openUri("https://tharulyashmithamunugama-tech.github.io/GestureX/privacy-policy.html")
+                }) {
+                    Text("Privacy policy")
+                }
             }
         }
     }
