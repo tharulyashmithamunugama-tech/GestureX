@@ -152,6 +152,14 @@ private fun GestureXApp() {
                         actionStatus.value = if (GestureAccessibilityService.goBack()) "Back requested" else "Enable Accessibility first"
                     }) { Text("Back") }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        if (!hasCameraPermission.value) permissionLauncher.launch(Manifest.permission.CAMERA)
+                        else ContextCompat.startForegroundService(context, Intent(context, HandTrackingService::class.java).setAction(HandTrackingService.ACTION_START))
+                    }) { Text("Start finger pointer") }
+                    Button(onClick = { context.startService(Intent(context, HandTrackingService::class.java).setAction(HandTrackingService.ACTION_STOP)) }) { Text("Stop pointer") }
+                }
+                Text("Enable GestureX in Accessibility settings for the floating pointer and touch simulation. Pinch thumb + index to tap; pinch and move for drag-like control.", style = MaterialTheme.typography.bodySmall)
                 Text("App shortcuts", style = MaterialTheme.typography.titleMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
