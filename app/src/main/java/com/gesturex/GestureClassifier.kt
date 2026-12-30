@@ -9,6 +9,7 @@ object GestureClassifier {
         if (landmarks.size < 21) return "Hand detected"
         fun up(tip: Int, pip: Int) = landmarks[tip].y() < landmarks[pip].y()
         val indexUp = up(8, 6)
+        val indexDown = landmarks[8].y() > landmarks[6].y()
         val middleUp = up(12, 10)
         val ringUp = up(16, 14)
         val littleUp = up(20, 18)
@@ -25,6 +26,7 @@ object GestureClassifier {
             indexUp && middleUp && ringUp && littleUp -> "Open palm"
             indexUp && middleUp && !ringUp && !littleUp -> "Peace sign"
             indexUp && otherFingersCurled -> "Pointing up"
+            indexDown && otherFingersCurled -> "Pointing down"
             !indexUp && otherFingersCurled && thumbUp -> "Thumbs up"
             !indexUp && otherFingersCurled && thumbDown -> "Thumbs down"
             !indexUp && !middleUp && !ringUp && !littleUp -> "Closed fist"
