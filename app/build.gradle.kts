@@ -10,12 +10,12 @@ plugins {
 
 android {
     namespace = "com.gesturex"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.gesturex"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.2.0"
     }
