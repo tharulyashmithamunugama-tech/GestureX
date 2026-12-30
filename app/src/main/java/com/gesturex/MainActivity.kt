@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -61,6 +62,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun GestureXApp() {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val hasCameraPermission = remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
@@ -205,6 +207,11 @@ private fun GestureXApp() {
                     "Camera runs only while GestureX is open. Frames stay on-device. Gesture actions start paused.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                TextButton(onClick = {
+                    uriHandler.openUri("https://tharulyashmithamunugama-tech.github.io/GestureX/privacy-policy.html")
+                }) {
+                    Text("Privacy policy")
+                }
             }
         }
     }
