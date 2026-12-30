@@ -7,15 +7,15 @@
 <h2>Information processed by the app</h2>
 <ul>
 <li><strong>Camera frames and hand landmarks:</strong> When you grant camera permission and use hand tracking, the camera stream is processed on your device to identify hand positions and gestures. The app is designed not to record or upload camera frames.</li>
-<li><strong>Accessibility service:</strong> If you separately enable the optional GestureX Accessibility service in Android Settings, it can dispatch the specific screen gestures and navigation actions you trigger, such as taps, drags, scrolling, Home and Back. The service is configured not to retrieve window content. Accessibility events delivered by Android are not used to read screen content.</li>
+<li><strong>Accessibility service:</strong> If you separately enable the GestureX Accessibility service in Android Settings, it can dispatch screen gestures and navigation actions that you explicitly trigger, such as taps, drag-like movements, scrolling, Home and Back. The service is configured not to retrieve window content, and it does not read screen text. It does not autonomously choose or initiate actions. Some protected screens and apps may block gesture control.</li>
 <li><strong>App shortcuts:</strong> The app queries launcher activities to show a limited list of launchable apps for shortcuts. This information is used locally for that feature.</li>
 </ul>
 <h2>Sharing and network access</h2>
 <p>The app does not include an account system, advertising SDK, analytics SDK, or a backend service for camera or accessibility data. The Android app manifest does not request general Internet access. The hand-tracking model is included as an app asset at build time; the build pipeline downloads it from the official model host and verifies its SHA-256 digest before packaging.</p>
 <h2>Your choices and controls</h2>
-<p>Camera access is controlled through Android's runtime permission. Accessibility access is optional and is enabled or disabled by you in Android Settings. You can stop hand tracking and disable the service at any time. If you decline Accessibility access, features that require cross-app gesture dispatch will not work.</p>
+<p>Camera access is controlled through Android's runtime permission. The in-app camera preview runs while the preview screen is open. If you explicitly start finger tracking, a camera foreground service may continue processing frames when you switch apps; Android displays an ongoing notification while it is active. Use Stop pointer in GestureX to stop tracking. Accessibility access is optional and is enabled or disabled by you in Android Settings. If you decline Accessibility access, features that require cross-app gesture dispatch will not work.</p>
 <h2>Data retention</h2>
-<p>The app is designed to process camera frames and hand landmarks in memory on your device and not to store them. This policy should be updated if future versions add diagnostics, analytics, accounts, cloud processing, or any other data collection.</p>
+<p>The app is designed to process camera frames and hand landmarks in memory on your device and not to store or upload them. The app manifest does not request general Internet access. This policy must be reviewed again against the final release APK and every included SDK before distribution, and updated if future versions add diagnostics, analytics, accounts, cloud processing, or any other data collection.</p>
 <h2>Children and families</h2>
 <p>GestureX is an experimental utility and is not designed specifically for children. A parent or guardian should review the app's permissions and intended use before installation by a child.</p>
 <h2>Security</h2>
