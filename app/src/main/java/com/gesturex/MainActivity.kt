@@ -28,12 +28,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -65,6 +67,7 @@ private fun GestureXApp() {
     val detectedGesture = remember { mutableStateOf("Waiting for camera") }
     val actionStatus = remember { mutableStateOf("Gesture actions are paused") }
     val actionsEnabled = remember { mutableStateOf(false) }
+    val showAccessibilityDisclosure = remember { mutableStateOf(false) }
     val gate = remember(context) {
         GestureActionGate(onAction = { gesture ->
             actionStatus.value = "$gesture → ${PhoneActionExecutor.execute(context, gesture)}"
@@ -135,9 +138,33 @@ private fun GestureXApp() {
                     }) {
                         Text(if (actionsEnabled.value) "Pause actions" else "Enable actions")
                     }
-                    Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
+                    Button(onClick = { showAccessibilityDisclosure.value = true }) {
                         Text("Accessibility setup")
                     }
+                }
+                if (showAccessibilityDisclosure.value) {
+                    AlertDialog(
+                        onDismissRequest = { showAccessibilityDisclosure.value = false },
+                        title = { Text("Why GestureX needs Accessibility") },
+                        text = {
+                            Text(
+                                "If you choose to enable the GestureX Accessibility service, it can perform screen gestures such as taps, drags, scrolling, Home and Back when you make the corresponding hand gesture. " +
+                                    "The service does not retrieve screen text or window content. GestureX does not send camera frames or accessibility content to a server. " +
+                                    "You can decline, leave the service disabled, or turn it off later in Android Settings. Camera hand tracking is processed on this device."
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showAccessibilityDisclosure.value = false
+                                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            }) { Text("Continue to Android settings") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showAccessibilityDisclosure.value = false }) {
+                                Text("Not now")
+                            }
+                        }
+                    )
                 }
                 Text(
                     if (GestureAccessibilityService.isConnected()) "Accessibility connected: scrolling and navigation available"
