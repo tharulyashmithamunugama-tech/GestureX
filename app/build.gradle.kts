@@ -60,8 +60,8 @@ val downloadHandLandmarkerModel by tasks.registering {
             val temporaryFile = File(modelFile.parentFile, "hand_landmarker.task.download")
             java.net.URL("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task")
                 .openStream().use { input -> temporaryFile.outputStream().use { output -> input.copyTo(output) } }
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest(temporaryFile.readBytes()).joinToString("") { "%02x".format(it) }
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(temporaryFile.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
             check(digest == "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1") {
                 "Downloaded hand model failed SHA-256 verification"
             }
