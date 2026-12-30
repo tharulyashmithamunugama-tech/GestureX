@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">GestureX</string>
+    <string name="accessibility_service_description">Allows GestureX to perform scrolling and basic navigation only when you explicitly enable this service.</string>
+</resources>
