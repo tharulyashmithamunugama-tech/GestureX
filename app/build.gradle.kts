@@ -1,3 +1,7 @@
+import java.io.File
+import java.net.URL
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -53,12 +57,12 @@ val downloadHandLandmarkerModel by tasks.registering {
     outputs.file(handLandmarkerModel)
     doLast {
         val modelFile = handLandmarkerModel.asFile
-        if (!modelFile.exists() || java.security.MessageDigest.getInstance("SHA-256")
+        if (!modelFile.exists() || MessageDigest.getInstance("SHA-256")
                 .digest(modelFile.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) } !=
                 "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1") {
             modelFile.parentFile.mkdirs()
             val temporaryFile = File(modelFile.parentFile, "hand_landmarker.task.download")
-            java.net.URL("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task")
+            URL("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task")
                 .openStream().use { input -> temporaryFile.outputStream().use { output -> input.copyTo(output) } }
             val digest = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(temporaryFile.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
