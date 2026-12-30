@@ -5,14 +5,14 @@ import android.graphics.Bitmap
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.framework.image.BitmapImageBuilder
+import com.google.mediapipe.framework.image.MPImage
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
-import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Runs MediaPipe locally on CameraX frames. No camera frames are uploaded or saved.
+ * Runs MediaPipe locally on CameraX frames. Camera frames are not uploaded or saved.
  */
 class HandLandmarkerAnalyzer(
     context: Context,
@@ -38,24 +38,25 @@ class HandLandmarkerAnalyzer(
     }
 
     override fun analyze(image: ImageProxy) {
+        var bitmap: Bitmap? = null
+        var mpImage: MPImage? = null
         try {
             if (isClosed.get()) return
-            val bitmap: Bitmap = image.toBitmap()
-            val mpImage = BitmapImageBuilder(bitmap).build()
-            val result: HandLandmarkerResult =
-                landmarker.detectForVideo(mpImage, image.imageInfo.timestamp / 1_000_000)
+            bitmap = image.toBitmap()
+            mpImage = BitmapImageBuilder(bitmap!!).build()
+            val result = landmarker.detectForVideo(
+                mpImage!!,
+                image.imageInfo.timestamp / 1_000_000
+            )
             val label = result.landmarks().firstOrNull()
                 ?.let(GestureClassifier::classify)
                 ?: "No hand detected"
             onResult(label)
-            mpImage.close()
-            if (bitmap != image.toBitmap()) {
-                // CameraX owns the ImageProxy; the converted bitmap is temporary.
-                bitmap.recycle()
-            }
         } catch (_: Exception) {
             onResult("Detection unavailable")
         } finally {
+            mpImage?.close()
+            bitmap?.recycle()
             image.close()
         }
     }
